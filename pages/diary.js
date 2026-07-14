@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { supabase } from '../lib/supabase'
 
-// ── Helpers ─────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────
 function getMoodColors(score) {
   if (!score) return { main: '#8A8799', light: '#A8A5B8', glow: 'rgba(138,135,153,0.2)' }
   if (score <= 3) return { main: '#E05555', light: '#F07070', glow: 'rgba(224,85,85,0.25)' }
@@ -12,12 +12,12 @@ function getMoodColors(score) {
 }
 
 function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('es-CO', {
+  return new Date(iso).toLocaleDateString('en-US', {
     day: 'numeric', month: 'long', year: 'numeric'
   })
 }
 
-// ── Componentes ─────────────────────────────────────────
+// ── Components ───────────────────────────────────────────
 function MoodOrb({ score, pulsing }) {
   const c = getMoodColors(score)
   return (
@@ -57,7 +57,7 @@ function EntryCard({ entry }) {
   )
 }
 
-// ── Página principal ─────────────────────────────────────
+// ── Main page ─────────────────────────────────────────────
 export default function DiaryPage() {
   const router = useRouter()
   const [user, setUser]           = useState(null)
@@ -68,7 +68,7 @@ export default function DiaryPage() {
   const [loadingDB, setLoadingDB] = useState(true)
   const [error, setError]         = useState(null)
 
-  // Verificar sesión al montar
+  // Check session on mount
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) { router.push('/'); return }
@@ -101,17 +101,17 @@ export default function DiaryPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          // El JWT valida la identidad del usuario en el servidor
+          // The JWT validates the user's identity on the server
           'Authorization': `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ entry: entry.trim() }),
       })
 
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Error al analizar')
+      if (!res.ok) throw new Error(data.error || 'Analysis failed')
 
       setAnalysis(data)
-      // Agregar la nueva entrada al inicio de la lista sin recargar todo
+      // Add the new entry to the top of the list without reloading everything
       setEntries(prev => [data, ...prev])
       setEntry('')
     } catch (err) {
@@ -126,7 +126,7 @@ export default function DiaryPage() {
     router.push('/')
   }
 
-  // Promedio de mood de los últimos 7 días
+  // Average mood over the last 7 days
   const recentEntries = entries.slice(0, 7).filter(e => e.mood_score)
   const avgMood = recentEntries.length > 0
     ? Math.round(recentEntries.reduce((sum, e) => sum + e.mood_score, 0) / recentEntries.length)
@@ -143,68 +143,68 @@ export default function DiaryPage() {
       <header className="diary-header">
         <div className="header-brand">
           <span>📓</span>
-          <span>Diario</span>
+          <span>Diary</span>
         </div>
         <div className="header-user">
           <span className="user-email">{user.email}</span>
-          <button className="btn-logout" onClick={handleLogout}>Salir</button>
+          <button className="btn-logout" onClick={handleLogout}>Log out</button>
         </div>
       </header>
 
       <main className="diary-main">
 
-        {/* ── Estado emocional ── */}
+        {/* ── Emotional state ── */}
         <section className="welcome-section">
           <MoodOrb score={avgMood} pulsing={loading} />
           <div className="welcome-text">
-            <h2>Hola 👋</h2>
+            <h2>Hi 👋</h2>
             <p>
               {avgMood
-                ? `Estado emocional promedio esta semana: ${avgMood}/10`
-                : 'Escribe tu primera entrada y Claude te ayudará a reflexionar.'}
+                ? `Average mood this week: ${avgMood}/10`
+                : 'Write your first entry and Claude will help you reflect.'}
             </p>
           </div>
         </section>
 
-        {/* ── Formulario de entrada ── */}
+        {/* ── Entry form ── */}
         <section className="entry-section">
           <label className="entry-label" htmlFor="journal-entry">
-            ¿Cómo fue tu día?
+            How was your day?
           </label>
           <textarea
             id="journal-entry"
             className="entry-textarea"
             value={entry}
             onChange={e => setEntry(e.target.value)}
-            placeholder="Escribe libremente aquí. No hay forma incorrecta de hacerlo…"
+            placeholder="Write freely here. There's no wrong way to do it…"
             rows={6}
             disabled={loading}
           />
           <div className="entry-footer">
-            <span className="char-count">{entry.length} caracteres</span>
+            <span className="char-count">{entry.length} characters</span>
             <button
               className="btn-analyze"
               onClick={handleAnalyze}
               disabled={loading || entry.trim().length < 10}
             >
               {loading
-                ? <><span className="btn-spinner" /> Analizando…</>
-                : <>✨ Analizar con Claude</>
+                ? <><span className="btn-spinner" /> Analyzing…</>
+                : <>✨ Analyze with Claude</>
               }
             </button>
           </div>
           {error && <div className="error-msg" style={{ marginTop: 16 }}>{error}</div>}
         </section>
 
-        {/* ── Resultado del análisis ── */}
+        {/* ── Analysis result ── */}
         {analysis && (
           <section className="analysis-section">
             <div className="analysis-card">
               <div className="analysis-header">
-                <h3>Reflexión de hoy</h3>
+                <h3>Today's reflection</h3>
                 <div className="analysis-meta">
                   <span className="mood-badge" style={{ color: getMoodColors(analysis.mood_score).main }}>
-                    Estado {analysis.mood_score}/10
+                    Mood {analysis.mood_score}/10
                   </span>
                   {analysis.emotional_tone && (
                     <span className="tone-badge">{analysis.emotional_tone}</span>
@@ -232,18 +232,18 @@ export default function DiaryPage() {
           </section>
         )}
 
-        {/* ── Entradas anteriores ── */}
+        {/* ── Past entries ── */}
         <section className="entries-section">
           <h3 className="section-title">
-            Entradas anteriores
+            Past entries
             <span className="entry-count">{entries.length}</span>
           </h3>
 
           {loadingDB ? (
-            <div className="entries-loading">Cargando entradas…</div>
+            <div className="entries-loading">Loading entries…</div>
           ) : entries.length === 0 ? (
             <div className="entries-empty">
-              Aún no hay entradas. ¡Escribe tu primera reflexión!
+              No entries yet. Write your first reflection!
             </div>
           ) : (
             <div className="entries-grid">

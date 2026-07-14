@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
 
 /* ========================
-   TOKENS DE DISEÑO
-   Paleta: noche profunda + luz de vela
+   DESIGN TOKENS
+   Palette: deep night + candlelight
 ======================== */
 :root {
   --bg:          #13111C;
   --surface:     #1E1B2E;
   --surface-2:   #262340;
-  --accent:      #C4965A;   /* oro cálido — luz de vela */
+  --accent:      #C4965A;   /* warm gold — candlelight */
   --accent-h:    #D4A66A;
   --text-1:      #EAE6DC;   /* blanco papel */
   --text-2:      #A8A4B8;
@@ -230,8 +230,8 @@ input::placeholder { color: var(--text-muted); }
 }
 
 /* ========================
-   MOOD ORB — elemento firma
-   El "estado emocional" como esfera viva
+   MOOD ORB — signature element
+   The "emotional state" as a living sphere
 ======================== */
 .mood-orb {
   width: 72px;

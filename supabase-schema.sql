@@ -1,9 +1,9 @@
 -- =============================================
--- DIARIO INTELIGENTE — Schema de Supabase
--- Ejecutar en: Supabase > SQL Editor > New query
+-- SMART DIARY — Supabase Schema
+-- Run in: Supabase > SQL Editor > New query
 -- =============================================
 
--- Tabla de entradas del diario
+-- Diary entries table
 create table entries (
   id               uuid        default gen_random_uuid() primary key,
   user_id          uuid        references auth.users(id) on delete cascade not null,
@@ -16,12 +16,12 @@ create table entries (
   created_at       timestamptz default now() not null
 );
 
--- Índice para consultas por usuario
+-- Index for per-user queries
 create index entries_user_id_idx on entries(user_id, created_at desc);
 
 -- =============================================
 -- Row Level Security (RLS)
--- Cada usuario SOLO puede ver y crear sus propias entradas
+-- Each user can ONLY see and create their own entries
 -- =============================================
 alter table entries enable row level security;
 

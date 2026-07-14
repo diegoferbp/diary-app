@@ -1,115 +1,115 @@
-# 📓 Diario Inteligente
+# 📓 Smart Diary
 
-App de diario personal con análisis emocional impulsado por Claude.
+Personal journaling app with emotional analysis powered by Claude.
 
-## Stack (todo gratis)
+## Stack (all free)
 
-| Servicio | Rol | Plan gratuito |
+| Service | Role | Free tier |
 |----------|-----|---------------|
-| **Supabase** | Base de datos + Autenticación | 500 MB DB, 50K usuarios |
-| **Vercel** | Hosting frontend + API serverless | Proyectos ilimitados |
-| **Anthropic** | Claude API (IA) | $5 de crédito inicial |
+| **Supabase** | Database + Authentication | 500 MB DB, 50K users |
+| **Vercel** | Frontend hosting + serverless API | Unlimited projects |
+| **Anthropic** | Claude API (AI) | $5 initial credit |
 
-## Seguridad incluida
+## Security included
 
-- **Row Level Security (RLS):** cada usuario solo accede a sus propias entradas en BD
-- **JWT validation:** la API verifica la identidad del usuario antes de llamar a Claude
-- **Server-side secrets:** `ANTHROPIC_API_KEY` y `SUPABASE_SERVICE_ROLE_KEY` nunca llegan al navegador
+- **Row Level Security (RLS):** each user can only access their own entries in the DB
+- **JWT validation:** the API verifies the user's identity before calling Claude
+- **Server-side secrets:** `ANTHROPIC_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` never reach the browser
 
 ---
 
-## Setup en 5 pasos
+## Setup in 5 steps
 
-### Paso 1 — Supabase (base de datos + auth)
+### Step 1 — Supabase (database + auth)
 
-1. Crea cuenta en [supabase.com](https://supabase.com)
-2. Crea un nuevo proyecto
-3. Ve a **SQL Editor → New query**, pega el contenido de `supabase-schema.sql` y ejecútalo
-4. Ve a **Settings → API** y copia:
+1. Create an account at [supabase.com](https://supabase.com)
+2. Create a new project
+3. Go to **SQL Editor → New query**, paste the contents of `supabase-schema.sql` and run it
+4. Go to **Settings → API** and copy:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role secret` key → `SUPABASE_SERVICE_ROLE_KEY`
 
-> ⚠️ La `service_role` key tiene acceso total a tu BD. **Nunca** la pongas en el cliente.
+> ⚠️ The `service_role` key has full access to your DB. **Never** put it on the client.
 
-### Paso 2 — Anthropic API Key
+### Step 2 — Anthropic API Key
 
-1. Crea cuenta en [console.anthropic.com](https://console.anthropic.com)
-2. Ve a **API Keys → Create Key**
-3. Copia el valor → `ANTHROPIC_API_KEY`
+1. Create an account at [console.anthropic.com](https://console.anthropic.com)
+2. Go to **API Keys → Create Key**
+3. Copy the value → `ANTHROPIC_API_KEY`
 
-### Paso 3 — Variables de entorno locales
+### Step 3 — Local environment variables
 
 ```bash
 cp .env.example .env.local
-# Edita .env.local con los valores de los pasos anteriores
+# Edit .env.local with the values from the previous steps
 ```
 
-### Paso 4 — Correr en local
+### Step 4 — Run locally
 
 ```bash
 npm install
 npm run dev
-# Abre http://localhost:3000
+# Open http://localhost:3000
 ```
 
-### Paso 5 — Deploy en Vercel (producción)
+### Step 5 — Deploy on Vercel (production)
 
-1. Sube el proyecto a GitHub
-2. Ve a [vercel.com](https://vercel.com) → **Add New Project** → importa tu repo
-3. En **Environment Variables**, agrega las 4 variables del `.env.local`
-4. Haz deploy → Vercel te da una URL pública gratis
+1. Push the project to GitHub
+2. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your repo
+3. Under **Environment Variables**, add the 4 variables from `.env.local`
+4. Deploy → Vercel gives you a free public URL
 
 ---
 
-## Arquitectura de seguridad
+## Security architecture
 
 ```
-[Navegador]
+[Browser]
     │
-    │ (1) Login con email/password
+    │ (1) Login with email/password
     ▼
-[Supabase Auth] ──── devuelve JWT ────► [Navegador guarda JWT]
-    
+[Supabase Auth] ──── returns JWT ────► [Browser stores JWT]
+
     │
-    │ (2) Usuario escribe entrada → envía { entry, JWT } a API
+    │ (2) User writes an entry → sends { entry, JWT } to API
     ▼
 [Next.js API Route /api/analyze]
     │
-    ├─► Valida JWT con Supabase Service Role
-    ├─► Obtiene historial del usuario (contexto)
-    ├─► Llama a Claude API con entrada + contexto
-    ├─► Guarda resultado en Supabase
-    └─► Retorna análisis al cliente
+    ├─► Validates JWT with Supabase Service Role
+    ├─► Fetches user history (context)
+    ├─► Calls Claude API with entry + context
+    ├─► Saves result to Supabase
+    └─► Returns analysis to client
 
-[Supabase DB con RLS]
-    └─► Cada query de cliente está filtrada por auth.uid()
-        → usuario A nunca ve datos de usuario B
+[Supabase DB with RLS]
+    └─► Every client query is filtered by auth.uid()
+        → user A can never see user B's data
 ```
 
-## Estructura del proyecto
+## Project structure
 
 ```
 diary-app/
 ├── lib/
-│   └── supabase.js          # Cliente Supabase para el navegador
+│   └── supabase.js          # Supabase client for the browser
 ├── pages/
-│   ├── _app.js              # App wrapper con estilos globales
-│   ├── index.js             # Login / Registro
-│   ├── diary.js             # Página principal del diario
+│   ├── _app.js              # App wrapper with global styles
+│   ├── index.js             # Login / Sign up
+│   ├── diary.js              # Main diary page
 │   └── api/
-│       └── analyze.js       # Endpoint: valida JWT → llama Claude → guarda en BD
+│       └── analyze.js       # Endpoint: validates JWT → calls Claude → saves to DB
 ├── styles/
-│   └── globals.css          # Diseño oscuro con paleta cálida
-├── supabase-schema.sql      # Schema de BD con RLS — ejecutar en Supabase
-├── .env.example             # Plantilla de variables de entorno
+│   └── globals.css          # Dark design with a warm palette
+├── supabase-schema.sql      # DB schema with RLS — run in Supabase
+├── .env.example             # Environment variable template
 └── README.md
 ```
 
-## Próximas funcionalidades (v2)
+## Upcoming features (v2)
 
-- [ ] Resumen semanal automático generado por Claude
-- [ ] Gráfica de evolución del mood en el tiempo
-- [ ] Exportar diario como PDF
-- [ ] Modo voz — transcripción de audio a texto
-- [ ] Recordatorio diario por email
+- [ ] Automatic weekly summary generated by Claude
+- [ ] Mood trend chart over time
+- [ ] Export diary as PDF
+- [ ] Voice mode — audio-to-text transcription
+- [ ] Daily email reminder

@@ -11,7 +11,7 @@ export default function AuthPage() {
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
 
-  // Redirigir si ya hay sesión activa
+  // Redirect if there is already an active session
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) router.push('/diary')
@@ -31,7 +31,7 @@ export default function AuthPage() {
     } else {
       const { error } = await supabase.auth.signUp({ email, password })
       if (error) setError(error.message)
-      else setMessage('¡Cuenta creada! Revisa tu email para confirmar y luego inicia sesión.')
+      else setMessage('Account created! Check your email to confirm, then log in.')
     }
 
     setLoading(false)
@@ -42,16 +42,16 @@ export default function AuthPage() {
       <div className="auth-card">
         <div className="auth-header">
           <div className="auth-icon">📓</div>
-          <h1>Diario Inteligente</h1>
-          <p>Tu espacio de reflexión personal con IA</p>
+          <h1>Smart Diary</h1>
+          <p>Your personal reflection space, powered by AI</p>
         </div>
 
         <div className="auth-tabs">
           <button className={mode === 'login' ? 'tab active' : 'tab'} onClick={() => { setMode('login'); setError(null); setMessage(null) }}>
-            Ingresar
+            Log in
           </button>
           <button className={mode === 'register' ? 'tab active' : 'tab'} onClick={() => { setMode('register'); setError(null); setMessage(null) }}>
-            Registrarse
+            Sign up
           </button>
         </div>
 
@@ -63,14 +63,14 @@ export default function AuthPage() {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="tu@email.com"
+              placeholder="you@email.com"
               required
               autoComplete="email"
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Contraseña</label>
+            <label htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
@@ -87,7 +87,7 @@ export default function AuthPage() {
           {message && <div className="success-msg">{message}</div>}
 
           <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? 'Procesando...' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
+            {loading ? 'Processing...' : mode === 'login' ? 'Log in' : 'Create account'}
           </button>
         </form>
       </div>

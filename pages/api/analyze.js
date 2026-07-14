@@ -1,14 +1,14 @@
 /**
  * POST /api/analyze
  *
- * Flujo de seguridad:
- * 1. El cliente envía su JWT de Supabase en el header Authorization
- * 2. Validamos el JWT con la Service Role Key (solo servidor)
- * 3. Llamamos a Claude con el historial del usuario como contexto
- * 4. Guardamos el resultado en Supabase
- * 5. Retornamos el análisis al cliente
+ * Security flow:
+ * 1. The client sends its Supabase JWT in the Authorization header
+ * 2. We validate the JWT with the Service Role Key (server only)
+ * 3. We call Claude with the user's history as context
+ * 4. We save the result to Supabase
+ * 5. We return the analysis to the client
  *
- * Nunca exponemos ANTHROPIC_API_KEY ni SUPABASE_SERVICE_ROLE_KEY al cliente.
+ * We never expose ANTHROPIC_API_KEY or SUPABASE_SERVICE_ROLE_KEY to the client.
  */
 
 import { createClient } from '@supabase/supabase-js'
@@ -16,14 +16,14 @@ import { createClient } from '@supabase/supabase-js'
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
-  // ── 1. Validar JWT ─────────────────────────────────────
+  // ── 1. Validate JWT ────────────────────────────────────
   const authHeader = req.headers.authorization
   if (!authHeader?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token de autenticación requerido' })
+    return res.status(401).json({ error: 'Authentication token required' })
   }
   const token = authHeader.replace('Bearer ', '')
 
-  // Cliente con Service Role Key — solo usado server-side para validar y guardar
+  // Client with Service Role Key — only used server-side to validate and save
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -31,17 +31,17 @@ export default async function handler(req, res) {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) {
-    return res.status(401).json({ error: 'Token inválido o expirado' })
+    return res.status(401).json({ error: 'Invalid or expired token' })
   }
 
-  // ── 2. Validar input ───────────────────────────────────
+  // ── 2. Validate input ──────────────────────────────────
   const { entry } = req.body
   if (!entry || entry.trim().length < 10) {
-    return res.status(400).json({ error: 'La entrada debe tener al menos 10 caracteres' })
+    return res.status(400).json({ error: 'The entry must be at least 10 characters long' })
   }
 
-  // ── 3. Construir contexto con entradas recientes ────────
-  // Solo enviamos las últimas 5 para no gastar tokens de más
+  // ── 3. Build context from recent entries ───────────────
+  // We only send the last 5 to avoid spending extra tokens
   const { data: pastEntries } = await supabase
     .from('entries')
     .select('content, mood_score, themes, created_at')
@@ -51,14 +51,14 @@ export default async function handler(req, res) {
 
   const context = pastEntries?.length > 0
     ? pastEntries.map(e =>
-        `[${new Date(e.created_at).toLocaleDateString('es-CO')}] ` +
+        `[${new Date(e.created_at).toLocaleDateString('en-US')}] ` +
         `Mood: ${e.mood_score}/10. ` +
-        `Temas: ${e.themes?.join(', ') || 'sin detectar'}. ` +
-        `Entrada: ${e.content.slice(0, 150)}…`
+        `Themes: ${e.themes?.join(', ') || 'none detected'}. ` +
+        `Entry: ${e.content.slice(0, 150)}…`
       ).join('\n')
-    : 'Sin entradas previas — es el primer día del usuario.'
+    : 'No previous entries — this is the user\'s first day.'
 
-  // ── 4. Llamar a Claude ─────────────────────────────────
+  // ── 4. Call Claude ──────────────────────────────────────
   const claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -71,23 +71,23 @@ export default async function handler(req, res) {
       max_tokens: 1000,
       messages: [{
         role: 'user',
-        content: `Eres un compañero de diario empático y perspicaz. Analiza la entrada de diario de hoy y responde ÚNICAMENTE con un objeto JSON (sin markdown, sin texto adicional) con exactamente estos campos:
+        content: `You are an empathetic and insightful journaling companion. Analyze today's journal entry and respond ONLY with a JSON object (no markdown, no extra text) with exactly these fields:
 
 {
-  "mood_score": <entero 1-10, donde 1=muy mal, 10=excelente>,
-  "themes": <array de 2-3 strings cortos con los temas principales>,
-  "emotional_tone": <una sola palabra que describa el tono emocional>,
-  "claude_response": <2-3 frases cálidas y empáticas respondiendo a la entrada>,
-  "reflection_question": <una pregunta reflexiva que ayude al usuario a profundizar>
+  "mood_score": <integer 1-10, where 1=very bad, 10=excellent>,
+  "themes": <array of 2-3 short strings with the main themes>,
+  "emotional_tone": <a single word describing the emotional tone>,
+  "claude_response": <2-3 warm, empathetic sentences responding to the entry>,
+  "reflection_question": <a reflective question to help the user go deeper>
 }
 
-Historial reciente del usuario:
+User's recent history:
 ${context}
 
-Entrada de hoy:
+Today's entry:
 ${entry.trim()}
 
-Responde ÚNICAMENTE con el JSON.`,
+Respond ONLY with the JSON.`,
       }],
     }),
   })
@@ -95,23 +95,23 @@ Responde ÚNICAMENTE con el JSON.`,
   if (!claudeRes.ok) {
     const errData = await claudeRes.json()
     console.error('Claude API error:', errData)
-    return res.status(502).json({ error: 'Error al conectar con Claude' })
+    return res.status(502).json({ error: 'Failed to connect to Claude' })
   }
 
   const claudeData = await claudeRes.json()
   const rawText = claudeData.content?.[0]?.text || ''
 
-  // Parsear JSON — Claude puede ocasionalmente agregar texto extra
+  // Parse JSON — Claude may occasionally add extra text
   let analysis
   try {
     analysis = JSON.parse(rawText)
   } catch {
     const match = rawText.match(/\{[\s\S]*\}/)
-    if (!match) return res.status(500).json({ error: 'Respuesta inesperada de Claude' })
+    if (!match) return res.status(500).json({ error: 'Unexpected response from Claude' })
     analysis = JSON.parse(match[0])
   }
 
-  // ── 5. Guardar en Supabase ─────────────────────────────
+  // ── 5. Save to Supabase ─────────────────────────────────
   const { data: saved, error: dbError } = await supabase
     .from('entries')
     .insert({
@@ -128,10 +128,10 @@ Responde ÚNICAMENTE con el JSON.`,
 
   if (dbError) {
     console.error('DB error:', dbError)
-    return res.status(500).json({ error: 'Error al guardar la entrada' })
+    return res.status(500).json({ error: 'Failed to save the entry' })
   }
 
-  // ── 6. Retornar análisis completo al cliente ───────────
+  // ── 6. Return the full analysis to the client ──────────
   res.status(200).json({
     id:                  saved.id,
     created_at:          saved.created_at,
