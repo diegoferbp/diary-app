@@ -32,6 +32,18 @@ Personal journaling app with emotional analysis powered by Claude.
 
 > ⚠️ The `service_role` key has full access to your DB. **Never** put it on the client.
 
+#### Enabling "Sign in with Google"
+
+Google sign-in is handled entirely by Supabase Auth — no extra env vars needed on the app side.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth 2.0 Client ID** (type: Web application).
+2. Add this Authorized redirect URI (found in Supabase → **Authentication → Providers → Google**):
+   `https://<your-project-ref>.supabase.co/auth/v1/callback`
+3. In Supabase → **Authentication → Providers**, enable **Google** and paste the Client ID and Client Secret from step 1.
+4. In Supabase → **Authentication → URL Configuration**, add your app's callback URL to **Redirect URLs**:
+   - Local: `http://localhost:3000/auth/callback`
+   - Production: `https://your-domain.com/auth/callback`
+
 ### Step 2 — Anthropic API Key
 
 1. Create an account at [console.anthropic.com](https://console.anthropic.com)
@@ -67,9 +79,10 @@ npm run dev
 ```
 [Browser]
     │
-    │ (1) Login with email/password
+    │ (1) Login with email/password, or "Continue with Google"
     ▼
 [Supabase Auth] ──── returns JWT ────► [Browser stores JWT]
+    (Google flow redirects through /auth/callback first)
 
     │
     │ (2) User writes an entry → sends { entry, JWT } to API
@@ -95,8 +108,10 @@ diary-app/
 │   └── supabase.js          # Supabase client for the browser
 ├── pages/
 │   ├── _app.js              # App wrapper with global styles
-│   ├── index.js             # Login / Sign up
+│   ├── index.js             # Login / Sign up / Google OAuth
 │   ├── diary.js              # Main diary page
+│   ├── auth/
+│   │   └── callback.js      # Landing page for the Google OAuth redirect
 │   └── api/
 │       └── analyze.js       # Endpoint: validates JWT → calls Claude → saves to DB
 ├── styles/

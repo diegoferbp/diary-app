@@ -140,25 +140,35 @@ create policy "insert_own_entries" on entries
 
 ### Authentication flow
 
+Two entry paths, same result — both end with a Supabase JWT stored in the browser:
+
 ```
-[User] ──► email + password ──► [Supabase Auth]
-                                          │
-                                   generates signed JWT
-                                          │
-                                          ▼
-                                   [Browser stores JWT]
-                                          │
-                              on every request to /api/*
-                                          │
-                                          ▼
-                                   [API validates JWT]
-                                   supabase.auth.getUser(token)
-                                          │
-                                   extracts verified user.id
-                                          │
-                                          ▼
-                                   operates only on that user_id
+[User] ──► email + password ──────────────► [Supabase Auth]
+                                                    │
+[User] ──► "Continue with Google" ──► [Google OAuth consent]
+                                                    │
+                                          redirects to /auth/callback
+                                          with the session in the URL
+                                                    │
+                                                    ▼
+                                          generates signed JWT
+                                                    │
+                                                    ▼
+                                          [Browser stores JWT]
+                                                    │
+                                        on every request to /api/*
+                                                    │
+                                                    ▼
+                                          [API validates JWT]
+                                          supabase.auth.getUser(token)
+                                                    │
+                                          extracts verified user.id
+                                                    │
+                                                    ▼
+                                          operates only on that user_id
 ```
+
+Google sign-in uses `supabase.auth.signInWithOAuth({ provider: 'google' })`, which redirects to Google, then back to `/auth/callback`. That page waits for `supabase-js` to pick up the session from the URL (via `onAuthStateChange`) before routing to `/diary`. The Google Client ID/Secret are configured in the Supabase dashboard (Authentication → Providers), not in this app's env vars — Supabase brokers the OAuth exchange itself.
 
 ---
 
@@ -216,12 +226,14 @@ diary-app/
 │
 ├── pages/
 │   ├── _app.js                  # Global wrapper + styles
-│   ├── index.js                 # Auth: login / sign up
+│   ├── index.js                 # Auth: login / sign up / Google OAuth
 │   ├── diary.js                 # Main app
 │   │                            #  - MoodOrb (visual emotional state)
 │   │                            #  - EntryForm (textarea + analyze button)
 │   │                            #  - AnalysisCard (Claude's result)
 │   │                            #  - EntryHistory (past entries)
+│   ├── auth/
+│   │   └── callback.js          # Google OAuth redirect landing page
 │   └── api/
 │       └── analyze.js           # Serverless endpoint
 │                                #  1. Validates JWT
