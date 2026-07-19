@@ -13,6 +13,7 @@ create table entries (
   emotional_tone   text,
   claude_response  text,
   reflection_question text,
+  hidden           boolean     default false not null,
   created_at       timestamptz default now() not null
 );
 
@@ -33,3 +34,9 @@ create policy "insert_own_entries" on entries
 
 create policy "delete_own_entries" on entries
   for delete using (auth.uid() = user_id);
+
+-- =============================================
+-- Migration: add `hidden` to an already-provisioned DB
+-- Run this instead of the CREATE TABLE above if `entries` already exists.
+-- =============================================
+-- alter table entries add column hidden boolean default false not null;

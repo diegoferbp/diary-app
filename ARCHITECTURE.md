@@ -187,6 +187,7 @@ table: entries
 │ emotional_tone      │ text         │ Emotional tone (one word)   │
 │ claude_response     │ text         │ Empathetic response         │
 │ reflection_question │ text         │ Reflection question         │
+│ hidden              │ boolean      │ Excluded from UI when true  │
 │ created_at          │ timestamptz  │ Entry date                  │
 └─────────────────────┴──────────────┴────────────────────────────┘
 

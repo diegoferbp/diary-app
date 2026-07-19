@@ -82,6 +82,7 @@ export default function DiaryPage() {
       .from('entries')
       .select('*')
       .eq('user_id', userId)
+      .eq('hidden', false)
       .order('created_at', { ascending: false })
       .limit(30)
     setEntries(data || [])
